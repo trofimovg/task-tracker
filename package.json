@@ -16,14 +16,18 @@
   "main": "src/index.ts",
   "scripts": {
     "start": "dotenv -- ts-node src/index",
-    "dev": "dotenv -- nodemon src/index.ts",
+    "dev": "dotenv -- nodemon --exec ts-node src/index.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
-    "express": "^5.2.1"
+    "@types/better-sqlite3": "^7.6.13",
+    "express": "^5.2.1",
+    "sqlite3": "^6.0.1"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
+    "@types/node": "^25.5.0",
+    "dotenv-cli": "^7.4.2",
     "nodemon": "^3.1.14",
     "prettier": "^3.8.1",
     "ts-node": "^10.9.2",
