@@ -1,8 +1,8 @@
 import express from 'express';
-import { Port } from './config';
+import { ADMIN_LOGIN,ADMIN_PASSWORD, Port } from './config';
 import { cardsRouter } from './routers/cards.routers';
 import { createTables } from './database/create-tables';
-
+import basicAuth from 'express-basic-auth';
 
 async function run() {
     await createTables();
@@ -10,6 +10,15 @@ async function run() {
 
 const server = express();
 server.use (express.json());
+server.use(basicAuth({
+    users : {[ADMIN_LOGIN]: ADMIN_PASSWORD},
+    challenge: true,
+   
+}));
+
+
+
+
 server.get('/', (req, res) => {
     res.send('Hello, World!');
 });
