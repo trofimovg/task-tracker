@@ -1,6 +1,5 @@
 import express, { Request, Response } from 'express';
 import { Board, CreateBoardRequest, GetBoardResponse } from '../types/boards';
-import { idParams } from '../types/common/id.params';
 import {
   createBoard,
   deleteBoard,
@@ -10,24 +9,25 @@ import {
 } from '../database/boards-repository';
 import { randomUUID } from 'crypto';
 import { validateBoardInput } from './validation';
+import { BoardIdParams } from '../types/common/id.params';
 
-export const boardsRouter = express.Router();
+export const boardsRouter = express.Router() as any;
 
 boardsRouter.get(
   '/',
-  async (req: Request<{}, {}>, res: Response<GetBoardResponse>) => {
-    const boards = await getManyBoards();
-    res.send(boards);
+  async (req: Request<{}, {}>, res: Response<GetBoardResponse[]>) => {
+    const board = await getManyBoards();
+    res.send(board);
   },
 );
 
 boardsRouter.get(
-  '/:id',
+  '/:BoardId',
   async (
-    req: Request<idParams, Board | string, {}>,
-    res: Response<Board | string>,
+    req: Request<BoardIdParams, GetBoardResponse | string, {}>,
+    res: Response<GetBoardResponse | string>,
   ) => {
-    const board = await getOneBoard(req.params.id);
+    const board = await getOneBoard(req.params.BoardId);
     if (!board) {
       res.status(404).send(`Board with id not found`);
       return;
@@ -53,14 +53,14 @@ boardsRouter.post(
   },
 );
 boardsRouter.put(
-  '/:id',
+  '/:BoardId',
   validateBoardInput,
   async (
-    req: Request<idParams, Board, CreateBoardRequest>,
+    req: Request<BoardIdParams, Board, CreateBoardRequest>,
     res: Response<Board | { error: string }>,
   ) => {
     const board = {
-      id: req.params.id,
+      id: req.params.BoardId,
       name: req.body.name,
     };
 
@@ -70,9 +70,9 @@ boardsRouter.put(
   },
 );
 boardsRouter.delete(
-  '/:id',
-  async (req: Request<idParams>, res: Response<void>) => {
-    await deleteBoard(req.params.id);
+  '/:BoardId',
+  async (req: Request<BoardIdParams>, res: Response<void>) => {
+    await deleteBoard(req.params.BoardId);
     res.status(204).send();
   },
 );

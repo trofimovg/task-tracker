@@ -1,6 +1,5 @@
 import express, { Request, Response } from 'express';
-import { Card, CreateCardRequest, GetCardsResponse } from '../types/cards';
-import { idParams } from '../types/common/id.params';
+import { Card, CreateCardRequest, GetCardsResponse, UpdateCardRequest } from '../types/cards';
 import {
   createCard,
   deleteCard,
@@ -10,24 +9,31 @@ import {
 } from '../database/cards-repository';
 import { randomUUID } from 'crypto';
 import { validateCardInput } from './validation/validate-card-input';
+import { CardIdParams, ColumnIdParams } from '../types/common/id.params';
+import { checkCardExistence, checkColumnExistence } from './middleware';
+import { getOneColumn } from '../database/columns-repository';
 
-export const cardsRouter = express.Router();
+export const cardsRouter = express.Router({ mergeParams: true }) as any;
 
 cardsRouter.get(
   '/',
-  async (req: Request<{}, {}>, res: Response<GetCardsResponse>) => {
-    const cards = await getManyCards();
+  async (req: Request<ColumnIdParams, {}>, 
+    res: Response<GetCardsResponse>) => {
+    const cards = await getManyCards(req.params);
     res.send(cards);
   },
 );
 
 cardsRouter.get(
-  '/:id',
+  '/:cardId',
   async (
-    req: Request<idParams, Card | string, {}>,
+    req: Request<CardIdParams, Card | string, {}>,
     res: Response<Card | string>,
   ) => {
-    const card = await getOneCard(req.params.id);
+    const card = await getOneCard( 
+      req.params
+    );
+  
     if (!card) {
       res.status(404).send(`Card with id not found`);
       return;
@@ -39,12 +45,14 @@ cardsRouter.post(
   '/',
   validateCardInput,
   async (
-    req: Request<{}, Card, CreateCardRequest>,
+    req: Request<ColumnIdParams, Card, CreateCardRequest>,
     res: Response<Card>,
   ) => {
     const card: Card = {
       text: req.body.text,
       id: randomUUID(),
+      columnId: req.params.ColumnId,
+      boardId: req.params.BoardId,
     };
 
     await createCard(card);
@@ -53,15 +61,27 @@ cardsRouter.post(
   },
 );
 cardsRouter.put(
-  '/:id',
+  '/:cardId',
   validateCardInput,
+  checkColumnExistence,
+checkCardExistence, 
   async (
-    req: Request<idParams, Card, CreateCardRequest>,
-    res: Response<Card | { error: string }>,
+   {body,params}: Request<CardIdParams, Card, UpdateCardRequest>,
+    res: Response<Card | string>,
   ) => {
-    const card = {
-      id: req.params.id,
-      text: req.body.text,
+ if (params.ColumnId !== body.columnId) {
+  const column = await  getOneColumn(body.columnId, params.BoardId);
+  if (!column) {
+    res.status(404).send('Column not found');
+    return;
+  }
+ }
+
+    const card: Card = {
+      id: params.cardId,
+      text: body.text,
+      columnId: body.columnId,
+      boardId: body.boardId,
     };
 
     await updateCard(card);
@@ -70,9 +90,10 @@ cardsRouter.put(
   },
 );
 cardsRouter.delete(
-  '/:id',
-  async (req: Request<idParams>, res: Response<void>) => {
-    await deleteCard(req.params.id);
+  '/:cardId',
+  checkCardExistence,
+  async (req: Request<CardIdParams>, res: Response<void>) => {
+    await deleteCard(req.params.cardId, req.params.ColumnId, req.params.BoardId);
     res.status(204).send();
   },
 );

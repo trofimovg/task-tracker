@@ -5,6 +5,7 @@ import { createTables } from './database/create-tables';
 import basicAuth from 'express-basic-auth';
 import { logger } from './types/logger';
 import { boardsRouter } from './routers/boards.routers';
+import { columnsRouter } from './routers/columns.routers';
 
 
 async function run() {
@@ -29,7 +30,8 @@ server.get('/', (req, res) => {
 });
 
 server.use('/boards', boardsRouter);
-server.use('/cards', cardsRouter);
+server.use('/boards/:BoardId/columns', columnsRouter);
+server.use('/boards/:BoardId/columns/:ColumnId/cards', cardsRouter);
 
 
 server.listen(Port);

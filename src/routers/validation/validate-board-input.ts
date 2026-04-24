@@ -1,9 +1,8 @@
 import { Board, CreateBoardRequest } from "../../types/boards";
-import { idParams } from "../../types/common/id.params";
 import express, { Request,Response } from 'express';
 
 export const validateBoardInput = (
-    {body}: Request<idParams, Board, CreateBoardRequest>,
+    {body}: Request<unknown, Board, CreateBoardRequest>,
     res: Response,
     next: () => void
 ) => {
